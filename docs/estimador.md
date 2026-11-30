@@ -179,16 +179,56 @@ que tenemos.
 
 ---
 
-## 6. Pendientes (sprints 2 y 3)
+## 6. Evaluación y datos sintéticos (US-A4, US-A5, US-A6)
 
-| Historia | Qué falta | Sprint |
-|---|---|---|
-| US-A4 | generador de usuarios sintéticos (3 perfiles con sesgos) | 2 |
-| US-A5 | evaluación contra línea base: error absoluto medio y % a tiempo | 3 |
-| US-A6 | split entrenamiento/prueba | 3 |
-| US-A7 | exponer el nivel de confianza por la API (el cálculo ya existe) | 3 |
-| US-A8 | gráficas comparativas estimador vs línea base (si alcanza) | 3 |
+Dos archivos más completan el módulo:
 
-Decisión abierta heredada del backend: quién suma el **margen de incertidumbre** a la
-duración antes de enviarla al planificador (estimador, planificador o agente). Hoy el
-agente pasa `duracion_esperada_min` sin margen.
+- **`generador_sintetico.py` (US-A4)** — tres perfiles de usuario con sesgos de
+  estimación conocidos: `subestima_programacion` (estima ~60 % de lo real en
+  programación), `rinde_menos_de_noche` (no ajusta por la hora) y
+  `estima_bien_con_ruido` (acierta en promedio, mucha varianza). Genera tareas con
+  `tipo`, `estimacion_usuario` y `duracion_real`, reproducibles por semilla.
+  Complementan los datos reales (US-D2), no los reemplazan.
+
+- **`evaluacion_estimador.py` (US-A5, US-A6)** — compara el estimador contra la
+  línea base (estimación cruda del usuario) con **split temporal** 70/30: el
+  estimador aprende solo del tramo de entrenamiento y se mide sobre el de prueba,
+  que no vio. Métricas: MAE (error absoluto medio en minutos) y % de tareas "a
+  tiempo" (predicción dentro de ±20 % de lo real).
+
+```bash
+python generador_sintetico.py              # vistazo a los tres perfiles
+python evaluacion_estimador.py             # reporte en consola
+python evaluacion_estimador.py --guardar   # además escribe docs/evaluacion_estimador.md
+```
+
+Resultado actual (ver [`evaluacion_estimador.md`](evaluacion_estimador.md)): el
+estimador reduce el MAE un **21 % global** frente a la línea base, y hasta **59 %**
+en programación, donde el sesgo del usuario es fuerte. Donde el usuario ya estima
+bien, el estimador es casi neutro (y en algún tipo sin sesgo puede quedar
+marginalmente por debajo: límite conocido, documentado en US-D3).
+
+### Por qué el split es temporal y no aleatorio
+Los registros son una serie en el tiempo (semana 6, notebook 11). Partir al azar
+mezclaría futuro con pasado y daría una evaluación optimista irreal. El split
+temporal imita cómo el estimador se usa de verdad: aprende del pasado, predice el
+futuro.
+
+---
+
+## 7. Pendientes y límites
+
+| Historia | Estado |
+|---|---|
+| US-A7 | nivel de confianza calculado y expuesto por el contrato; la interfaz lo muestra por tarea |
+| US-A8 | gráficas comparativas estimador vs línea base (stretch, si alcanza) |
+
+**Límites conocidos (para US-D3):**
+- Con sesgo de estimación casi nulo, mezclar la estimación del usuario con una media
+  aprendida ruidosa no aporta y puede añadir algo de error. El estimador gana donde
+  hay algo que aprender y es neutro donde no.
+- La evaluación se apoya en datos sintéticos mientras los reales (US-D2) se acumulan;
+  eso queda dicho en el reporte.
+- Decisión abierta heredada del backend: quién suma el **margen de incertidumbre** a
+  la duración antes de enviarla al planificador. Hoy el agente pasa
+  `duracion_esperada_min` sin margen.

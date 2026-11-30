@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 import models
 import schemas
+from planificador import planificar_contrato
 from database import Base, engine, get_db
 from explicacion import generar_explicacion
 from estimador import Estimador, estimar_contrato, actualizar_contrato
@@ -14,6 +15,11 @@ from estimador import Estimador, estimar_contrato, actualizar_contrato
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="FocusFlow API", version="0.1.0")
+
+# Asistente en lenguaje natural (Cárdenas): POST /interpretar, POST /asistente, GET /asistente/estado.
+from asistente import router as router_asistente  # noqa: E402
+
+app.include_router(router_asistente)
 
 
 logging.basicConfig(level=logging.INFO)
@@ -104,7 +110,7 @@ def listar_bloques(dia: Optional[date] = Query(None), db: Session = Depends(get_
     return query.order_by(models.BloqueLibre.inicio).all()
 
 
-# ---------- Estimador real (US-A1 a US-A3, US-A7) + mock del planificador ----------
+# ---------- Estimador real (US-A1 a US-A3, US-A7) ----------
 
 # Estado del estimador en memoria. Aprende de cada tarea terminada vía el loop
 # del agente (US-C5). La persistencia a SQLite queda pendiente.
@@ -123,17 +129,8 @@ def actualizar_estimador(payload: schemas.ActualizarEstimadorRequest):
 
 @app.post("/planificar", response_model=schemas.PlanificarResponse)
 def planificar(payload: schemas.PlanificarRequest):
-    return schemas.PlanificarResponse(
-        factible=True,
-        agenda=[
-            schemas.AgendaItem(
-                tarea_id=1,
-                inicio=datetime(2026, 11, 17, 18, 0),
-                fin=datetime(2026, 11, 17, 20, 22),
-            )
-        ],
-        en_riesgo=[schemas.TareaEnRiesgo(tarea_id=3, holgura_min=-25)],
-    )
+    # Planificador real (US-B1 a US-B4): CSP resuelto con OR-Tools CP-SAT.
+    return planificar_contrato(payload)
 
 
 

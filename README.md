@@ -8,11 +8,11 @@ El sistema son tres módulos, uno por integrante. Ninguno llama a otro directame
 
 | Módulo | Responsable | Historias | Qué hace | Estado |
 |---|---|---|---|---|
-| **Estimador y evaluación** | Alvaro | US-A1 a US-A8 | Aprende la duración por tipo de tarea, con incertidumbre, y mezcla la estimación del usuario con la historia | Lógica de estimación y adaptación lista (US-A1–A3, A7) |
-| **Planificador e interfaz** | Juan David Cárdenas | US-B1 a US-B7 | Resuelve un CSP (OR-Tools CP-SAT): ubica tareas en bloques libres sin solaparlas, respetando plazos y descansos | Pendiente |
-| **Agente y backend** | Juan David Chacón | US-C1 a US-C7 | API en FastAPI + SQLite, loop del agente, explicación y demo | Funcionando; estimador real conectado, planificador en mock |
+| **Estimador y evaluación** | Alvaro | US-A1 a US-A8 | Aprende la duración por tipo de tarea, con incertidumbre, y mezcla la estimación del usuario con la historia | Estimación y adaptación listas (US-A1–A3, A7); generador sintético y evaluación contra línea base (US-A4–A6) |
+| **Planificador e interfaz** | Juan David Cárdenas | US-B1 a US-B7 | Resuelve un CSP (OR-Tools CP-SAT): ubica tareas en bloques libres sin solaparlas, respetando plazos y descansos | Planificador real + 5 pantallas del frontend |
+| **Agente y backend** | Juan David Chacón | US-C1 a US-C7 | API en FastAPI + SQLite, loop del agente, explicación y demo | Funcionando; estimador y planificador reales conectados |
 
-> **Estado de la integración:** el **estimador** de Alvaro está conectado al backend (`/estimar` y `/estimador/actualizar` usan `estimador.py`, no mocks). El **planificador** (`/planificar`) todavía devuelve datos fijos hasta que Cárdenas lo entregue. Ver [Estimador adaptativo](#estimador-adaptativo-us-a1-a-us-a8).
+> **Estado de la integración:** los tres módulos están conectados al backend con datos reales. El **estimador** (`/estimar`, `/estimador/actualizar`) usa `estimador.py`; el **planificador** (`/planificar`) usa `planificador.py` (OR-Tools CP-SAT). Ver [Estimador adaptativo](#estimador-adaptativo-us-a1-a-us-a8).
 
 ## Estructura
 
@@ -248,6 +248,51 @@ El script:
 
 Cada ejecución crea 3 tareas y un registro nuevos. Para que la tarea atrasada sea la #1, arranca con una base limpia (borra `focusflow.db`). **No corras la demo sobre la base donde se registran las tareas reales del equipo**, porque ensucia la tabla `registros` que usa la evaluación.
 
+## Planificador e interfaz (US-B1 a US-B7)
+
+Módulo de Cárdenas. Detalle completo (formulación, evidencia, preguntas del jurado y límites) en [`docs/planificador.md`](docs/planificador.md).
+
+| Archivo | Qué contiene | Historias |
+|---|---|---|
+| `planificador.py` | CSP con OR-Tools CP-SAT + adaptador al contrato | US-B1 a US-B4 |
+| `planificador_lineas_base.py` | EDF (línea base), recocido simulado y cota inferior | Evidencia |
+| `prueba_planificador.py` | Pruebas de restricciones, prioridad, determinismo, contrato y tiempo | US-B1 a US-B4 |
+| `evaluacion_planificador.py` | Comparación contra las líneas base en escenarios no vistos | Evidencia |
+| `frontend/` | Las cinco pantallas (React + Vite) | US-B5, US-B6 |
+
+`/planificar` ya usa el planificador real (no un mock). Cada tarea va entera en un bloque libre, sin solapes y con descanso; los plazos son blandos y el objetivo minimiza, en este orden, la prioridad que queda sin agendar, el atraso ponderado y el riesgo de la tarea más justa. **Prioridad: mayor número = más importante.**
+
+```bash
+pip install ortools
+python planificador.py               # ejemplo: 3 tareas en 2 bloques
+python prueba_planificador.py        # pruebas (también con pytest)
+python evaluacion_planificador.py    # CP-SAT contra EDF y recocido simulado
+```
+
+### Asistente en lenguaje natural
+
+Detalle en [`docs/asistente.md`](docs/asistente.md). Dos funciones sobre el mismo agente:
+
+- `POST /interpretar`: convierte una frase ("taller de cálculo para el jueves, 2 horas") en una tarea que el usuario revisa antes de guardar.
+- `POST /asistente`: chat que consulta tareas, tiempo libre, agenda e historial, y **propone** cambios que el usuario confirma.
+- `GET /asistente/estado`: dice qué modelo se está usando.
+
+El LLM entiende el lenguaje; las horas siguen saliendo del planificador y las duraciones del estimador. Funciona con Gemini en el plan gratuito de Google AI Studio (`GEMINI_API_KEY`), con Claude (`ANTHROPIC_API_KEY`; Haiku 5.5 interpreta y Opus 5.5 conversa), con un modelo local gratuito en Ollama (`ollama pull qwen2.5:3b`), o sin modelo (interpretación por reglas, sin chat).
+
+```bash
+pip install anthropic                # solo si se usa Claude (Gemini y Ollama no necesitan paquetes extra)
+python prueba_asistente.py           # 17 pruebas, sin llamar a ningún modelo
+python evaluacion_interpretar.py     # reglas contra los LLM disponibles
+```
+
+Interfaz, con el backend corriendo en otra terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev                          # http://localhost:5173
+```
+
 ## Base de datos
 
 | Tabla | Columnas |
@@ -264,7 +309,7 @@ sqlite3 focusflow.db "ALTER TABLE tareas ADD COLUMN nombre VARCHAR NOT NULL DEFA
 
 ## Limitaciones conocidas y pendientes
 
-- **Mocks.** El estimador real (`estimador.py`) ya está cableado en `main.py`: `/estimar` y `/estimador/actualizar` usan datos reales y el log del agente refleja la media e incertidumbre aprendidas. El **planificador** sigue siendo un mock (datos fijos): mientras `/planificar` no sea real, la agenda vieja y la nueva salen iguales y la explicación dice "El resto de la agenda no cambió".
+- **Mocks.** El estimador (`estimador.py`) y el planificador (`planificador.py`) están cableados en `main.py` con datos reales; el loop del agente refleja la media e incertidumbre aprendidas y una agenda recalculada de verdad tras un atraso.
 - **Un solo usuario.** No hay tabla ni columna de usuario; los bloques libres no se asocian a nadie.
 - **Sin endpoint de "empezar".** Las horas de inicio y fin se envían juntas al terminar la tarea.
 - **Sin endpoint para consultar la agenda actual.** La agenda solo se devuelve al terminar una tarea.
