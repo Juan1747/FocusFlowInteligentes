@@ -1,12 +1,30 @@
-# FocusFlow — Backend y agente
+# FocusFlow
 
-Backend del proyecto final de Introducción a los Sistemas Inteligentes (UNAL). FocusFlow es un planificador de tareas que aprende cuánto tardan de verdad las tareas del usuario y rehace la agenda cuando algo se demora.
+Proyecto final de Introducción a los Sistemas Inteligentes (UNAL). **FocusFlow** es un planificador de tareas que aprende cuánto tardan de verdad las tareas del usuario, arma la agenda respetando bloques libres, plazos y descansos, y la rehace automáticamente cuando algo se demora, explicando en una frase qué cambió y por qué.
 
-Este repositorio contiene el módulo **Agente y backend** (historias US-C1 a US-C7): la API en FastAPI, la base de datos SQLite, el loop del agente, la explicación de cada replanificación y el script de demo.
+## Los tres módulos
 
-> **Estado actual:** los endpoints del estimador y del planificador (`/estimar`, `/estimador/actualizar`, `/planificar`) devuelven datos fijos que cumplen el contrato. Se reemplazan cuando se conecten los módulos reales de Alvaro (estimador) y Cárdenas (planificador).
+El sistema son tres módulos, uno por integrante. Ninguno llama a otro directamente: todo pasa por el agente, lo que permite trabajar en paralelo contra un **contrato de API** común (`schemas.py`).
+
+| Módulo | Responsable | Historias | Qué hace | Estado |
+|---|---|---|---|---|
+| **Estimador y evaluación** | Alvaro | US-A1 a US-A8 | Aprende la duración por tipo de tarea, con incertidumbre, y mezcla la estimación del usuario con la historia | Estimación y adaptación listas (US-A1–A3, A7); generador sintético y evaluación contra línea base (US-A4–A6) |
+| **Planificador e interfaz** | Juan David Cárdenas | US-B1 a US-B7 | Resuelve un CSP (OR-Tools CP-SAT): ubica tareas en bloques libres sin solaparlas, respetando plazos y descansos | Planificador real + 5 pantallas del frontend |
+| **Agente y backend** | Juan David Chacón | US-C1 a US-C7 | API en FastAPI + SQLite, loop del agente, explicación y demo | Funcionando; estimador y planificador reales conectados |
+
+> **Estado de la integración:** los tres módulos están conectados al backend con datos reales. El **estimador** (`/estimar`, `/estimador/actualizar`) usa `estimador.py`; el **planificador** (`/planificar`) usa `planificador.py` (OR-Tools CP-SAT). Ver [Estimador adaptativo](#estimador-adaptativo-us-a1-a-us-a8).
 
 ## Estructura
+
+### Estimador (Alvaro)
+
+| Archivo | Qué contiene | Historias |
+|---|---|---|
+| `estimador.py` | Estimador bayesiano por tipo de tarea + adaptador al contrato | US-A1, US-A2, US-A3, US-A7 |
+| `prueba_estimador.py` | Script de convergencia: evidencia de que aprender mejora la predicción | US-A2, US-A3 |
+| `docs/estimador.md` | Documentación del módulo, API y preguntas del jurado | — |
+
+### Agente y backend (Chacón)
 
 | Archivo | Qué contiene | Historias |
 |---|---|---|
@@ -19,13 +37,27 @@ Este repositorio contiene el módulo **Agente y backend** (historias US-C1 a US-
 
 ## Requisitos e instalación
 
-Python 3.9 o superior y Pydantic v2.
+Python 3.9 o superior.
+
+El **estimador** (`estimador.py`, `prueba_estimador.py`) no necesita dependencias externas: usa solo la biblioteca estándar. Se puede ejecutar y probar sin instalar nada.
+
+El **backend y agente** necesita FastAPI, Pydantic v2 y SQLAlchemy:
 
 ```bash
 pip install fastapi uvicorn sqlalchemy requests
 ```
 
 ## Cómo ejecutar
+
+### Estimador (sin servidor)
+
+```bash
+python prueba_estimador.py
+```
+
+Corre la demostración de convergencia del estimador. Ver [Estimador adaptativo](#estimador-adaptativo-us-a1-a-us-a8).
+
+### Backend y agente
 
 ```bash
 uvicorn main:app --reload
@@ -130,6 +162,49 @@ Devuelve la nueva agenda con la explicación (misma forma que la salida de `/pla
 - Fechas en ISO 8601, hora local, sin zona horaria. Se acepta `2026-11-17T18:00`; las respuestas llevan segundos (`2026-11-17T18:00:00`).
 - `explicacion` es opcional: el planificador no la envía. Solo llega con texto en la respuesta de `/tareas/{id}/terminar`.
 
+## Estimador adaptativo (US-A1 a US-A8)
+
+El estimador aprende cuánto dura cada **tipo** de tarea y predice tareas nuevas mezclando la estimación del usuario con la historia aprendida, ponderando por cantidad de datos:
+
+```
+d_hat = w * mu + (1 - w) * e        con    w = n / (n + k)
+```
+
+Con 0 observaciones la predicción es la estimación del usuario; con muchas, se acerca a la media real aprendida. La media y la varianza se actualizan incrementalmente con el método de Welford, y de la varianza sale un nivel de confianza (`alta` / `media` / `baja`).
+
+Uso directo de la clase:
+
+```python
+from estimador import Estimador
+
+est = Estimador()
+est.actualizar("programacion", 180)        # aprende de una tarea terminada
+pred = est.predecir("programacion", 90)    # predice la próxima
+print(pred.duracion_esperada_min, pred.confianza, pred.n_observaciones)
+```
+
+### Cómo quedó conectado al backend
+
+`estimador.py` trae un adaptador que produce los objetos exactos del contrato (`schemas.py`), con minutos **enteros**. Así está cableado en `main.py` (reemplazó los mocks de `/estimar` y `/estimador/actualizar`):
+
+```python
+from estimador import Estimador, estimar_contrato, actualizar_contrato
+
+estimador = Estimador()
+
+@app.post("/estimar", response_model=schemas.EstimarResponse)
+def estimar(payload: schemas.EstimarRequest):
+    return estimar_contrato(estimador, payload)
+
+@app.post("/estimador/actualizar", response_model=schemas.ActualizarEstimadorResponse)
+def actualizar_estimador(payload: schemas.ActualizarEstimadorRequest):
+    return actualizar_contrato(estimador, payload)
+```
+
+El loop del agente no cambia: ya lee `media_min`, `incertidumbre_min` y `n_observaciones` de la respuesta.
+
+Detalle completo del módulo (fórmulas, umbrales de confianza, mapa de nombres y preguntas del jurado) en [`docs/estimador.md`](docs/estimador.md).
+
 ## El loop del agente (US-C5)
 
 Al terminar una tarea, `POST /tareas/{id}/terminar` guarda el registro y ejecuta el ciclo completo, dejando un log por paso en la consola de uvicorn:
@@ -173,6 +248,51 @@ El script:
 
 Cada ejecución crea 3 tareas y un registro nuevos. Para que la tarea atrasada sea la #1, arranca con una base limpia (borra `focusflow.db`). **No corras la demo sobre la base donde se registran las tareas reales del equipo**, porque ensucia la tabla `registros` que usa la evaluación.
 
+## Planificador e interfaz (US-B1 a US-B7)
+
+Módulo de Cárdenas. Detalle completo (formulación, evidencia, preguntas del jurado y límites) en [`docs/planificador.md`](docs/planificador.md).
+
+| Archivo | Qué contiene | Historias |
+|---|---|---|
+| `planificador.py` | CSP con OR-Tools CP-SAT + adaptador al contrato | US-B1 a US-B4 |
+| `planificador_lineas_base.py` | EDF (línea base), recocido simulado y cota inferior | Evidencia |
+| `prueba_planificador.py` | Pruebas de restricciones, prioridad, determinismo, contrato y tiempo | US-B1 a US-B4 |
+| `evaluacion_planificador.py` | Comparación contra las líneas base en escenarios no vistos | Evidencia |
+| `frontend/` | Las cinco pantallas (React + Vite) | US-B5, US-B6 |
+
+`/planificar` ya usa el planificador real (no un mock). Cada tarea va entera en un bloque libre, sin solapes y con descanso; los plazos son blandos y el objetivo minimiza, en este orden, la prioridad que queda sin agendar, el atraso ponderado y el riesgo de la tarea más justa. **Prioridad: mayor número = más importante.**
+
+```bash
+pip install ortools
+python planificador.py               # ejemplo: 3 tareas en 2 bloques
+python prueba_planificador.py        # pruebas (también con pytest)
+python evaluacion_planificador.py    # CP-SAT contra EDF y recocido simulado
+```
+
+### Asistente en lenguaje natural
+
+Detalle en [`docs/asistente.md`](docs/asistente.md). Dos funciones sobre el mismo agente:
+
+- `POST /interpretar`: convierte una frase ("taller de cálculo para el jueves, 2 horas") en una tarea que el usuario revisa antes de guardar.
+- `POST /asistente`: chat que consulta tareas, tiempo libre, agenda e historial, y **propone** cambios que el usuario confirma.
+- `GET /asistente/estado`: dice qué modelo se está usando.
+
+El LLM entiende el lenguaje; las horas siguen saliendo del planificador y las duraciones del estimador. Funciona con Gemini en el plan gratuito de Google AI Studio (`GEMINI_API_KEY`), con Claude (`ANTHROPIC_API_KEY`; Haiku 5.5 interpreta y Opus 5.5 conversa), con un modelo local gratuito en Ollama (`ollama pull qwen2.5:3b`), o sin modelo (interpretación por reglas, sin chat).
+
+```bash
+pip install anthropic                # solo si se usa Claude (Gemini y Ollama no necesitan paquetes extra)
+python prueba_asistente.py           # 17 pruebas, sin llamar a ningún modelo
+python evaluacion_interpretar.py     # reglas contra los LLM disponibles
+```
+
+Interfaz, con el backend corriendo en otra terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev                          # http://localhost:5173
+```
+
 ## Base de datos
 
 | Tabla | Columnas |
@@ -189,7 +309,7 @@ sqlite3 focusflow.db "ALTER TABLE tareas ADD COLUMN nombre VARCHAR NOT NULL DEFA
 
 ## Limitaciones conocidas y pendientes
 
-- **Mocks.** Mientras estimador y planificador devuelvan datos fijos, la agenda vieja y la nueva son iguales y la explicación siempre dice "El resto de la agenda no cambió".
+- **Mocks.** El estimador (`estimador.py`) y el planificador (`planificador.py`) están cableados en `main.py` con datos reales; el loop del agente refleja la media e incertidumbre aprendidas y una agenda recalculada de verdad tras un atraso.
 - **Un solo usuario.** No hay tabla ni columna de usuario; los bloques libres no se asocian a nadie.
 - **Sin endpoint de "empezar".** Las horas de inicio y fin se envían juntas al terminar la tarea.
 - **Sin endpoint para consultar la agenda actual.** La agenda solo se devuelve al terminar una tarea.
