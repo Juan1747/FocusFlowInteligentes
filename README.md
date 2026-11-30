@@ -41,11 +41,21 @@ Python 3.9 o superior.
 
 El **estimador** (`estimador.py`, `prueba_estimador.py`) no necesita dependencias externas: usa solo la biblioteca estándar. Se puede ejecutar y probar sin instalar nada.
 
-El **backend y agente** necesita FastAPI, Pydantic v2 y SQLAlchemy:
+El **backend completo** (agente + planificador + asistente) se instala con:
 
 ```bash
-pip install fastapi uvicorn sqlalchemy requests
+pip install -r requirements.txt
 ```
+
+Para correr todas las pruebas y el proveedor Claude del asistente, además:
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+El frontend tiene sus propias dependencias (`cd frontend && npm install`).
+
+> **Integración entre módulos:** los puntos pendientes de coordinación entre estimador, planificador y asistente (catálogo de tipos, API key del asistente para la demo, etc.) están en [`docs/integracion-pendientes.md`](docs/integracion-pendientes.md).
 
 ## Cómo ejecutar
 

@@ -1,0 +1,6 @@
+# FocusFlow — dependencias extra para correr TODAS las pruebas y proveedores.
+# Instalar con:  pip install -r requirements.txt -r requirements-dev.txt
+
+httpx>=0.27           # lo usa fastapi.testclient (prueba_asistente.py, pruebas end-to-end)
+anthropic>=0.40       # proveedor Claude del asistente (opcional en producción;
+                      # prueba_asistente.py lo importa para probar ese proveedor)

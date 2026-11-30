@@ -1,0 +1,12 @@
+# FocusFlow — dependencias del backend (Python 3.9+).
+# Instalar con:  pip install -r requirements.txt
+#
+# El frontend tiene sus propias dependencias en frontend/package.json (npm install).
+# El proveedor Claude del asistente es opcional y va aparte, en requirements-dev.txt.
+
+fastapi>=0.110        # API y validación
+uvicorn>=0.27         # servidor ASGI para correr la app
+sqlalchemy>=2.0       # ORM y SQLite
+pydantic>=2.0         # el contrato de API exige Pydantic v2 (minutos enteros)
+requests>=2.31        # llamadas HTTP: Gemini y Ollama del asistente
+ortools>=9.8          # solver CP-SAT del planificador (US-B1)
