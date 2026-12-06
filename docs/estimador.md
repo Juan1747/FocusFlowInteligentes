@@ -14,7 +14,7 @@ y conectarlo con el backend sin leer todo el código.
 ## 1. Qué hace y por qué
 
 El estimador aprende **cuánto dura de verdad cada tipo de tarea** (programación,
-lectura, taller, estudio...) y lo usa para predecir la duración de tareas nuevas.
+lectura, taller, estudio_parcial...) y lo usa para predecir la duración de tareas nuevas.
 
 La clave es que no devuelve un promedio pelado: mezcla **lo que el usuario estima**
 con **lo que la historia ha enseñado**, dándole más peso a la historia a medida que

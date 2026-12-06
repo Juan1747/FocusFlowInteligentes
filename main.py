@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 from datetime import date, datetime, time, timedelta
 from typing import List, Optional
 
@@ -8,13 +9,35 @@ from sqlalchemy.orm import Session
 import models
 import schemas
 from planificador import planificar_contrato
-from database import Base, engine, get_db
+from database import Base, SessionLocal, engine, get_db
 from explicacion import generar_explicacion
 from estimador import Estimador, estimar_contrato, actualizar_contrato
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="FocusFlow API", version="0.1.0")
+def cargar_historial(destino: Estimador, db: Session) -> int:
+    """Reconstruye el estimador a partir de la tabla `registros`, en el orden en
+    que se terminaron las tareas. Devuelve cuántos registros aprendió."""
+    registros = (
+        db.query(models.Registro)
+        .order_by(models.Registro.terminada_en, models.Registro.id)
+        .all()
+    )
+    for r in registros:
+        destino.actualizar(r.tipo, r.duracion_real_min)
+    return len(registros)
+
+
+@asynccontextmanager
+async def ciclo_de_vida(_app: FastAPI):
+    # El estimador vive en memoria: al arrancar recupera lo aprendido.
+    with SessionLocal() as db:
+        n = cargar_historial(estimador, db)
+    logger.info("estimador: %s registros recuperados de la base", n)
+    yield
+
+
+app = FastAPI(title="FocusFlow API", version="0.1.0", lifespan=ciclo_de_vida)
 
 # Asistente en lenguaje natural (Cárdenas): POST /interpretar, POST /asistente, GET /asistente/estado.
 from asistente import router as router_asistente  # noqa: E402
@@ -113,7 +136,7 @@ def listar_bloques(dia: Optional[date] = Query(None), db: Session = Depends(get_
 # ---------- Estimador real (US-A1 a US-A3, US-A7) ----------
 
 # Estado del estimador en memoria. Aprende de cada tarea terminada vía el loop
-# del agente (US-C5). La persistencia a SQLite queda pendiente.
+# del agente (US-C5) y se reconstruye desde `registros` al arrancar.
 estimador = Estimador()
 
 

@@ -258,6 +258,21 @@ El script:
 
 Cada ejecución crea 3 tareas y un registro nuevos. Para que la tarea atrasada sea la #1, arranca con una base limpia (borra `focusflow.db`). **No corras la demo sobre la base donde se registran las tareas reales del equipo**, porque ensucia la tabla `registros` que usa la evaluación.
 
+## Demo con datos ficticios
+
+`datos_demo.py` crea `focusflow_demo.db` con el perfil inventado "Alex". No son datos reales ni evidencia de uso. En PowerShell, con el backend apagado:
+
+```powershell
+.\venv\Scripts\python.exe datos_demo.py --desde 15:00
+$env:FOCUSFLOW_DB="focusflow_demo.db"
+.\venv\Scripts\python.exe -m uvicorn main:app
+# otra terminal, dentro de frontend
+$env:VITE_PERFIL_DEMO="Alex"
+npm run dev
+```
+
+Otras utilidades: `python prueba_persistencia.py` (lo aprendido sobrevive al reinicio) y `python grafica_evaluacion.py` (gráfica en `docs/grafica_estimador.svg`).
+
 ## Planificador e interfaz (US-B1 a US-B7)
 
 Módulo de Cárdenas. Detalle completo (formulación, evidencia, preguntas del jurado y límites) en [`docs/planificador.md`](docs/planificador.md).
@@ -319,7 +334,8 @@ sqlite3 focusflow.db "ALTER TABLE tareas ADD COLUMN nombre VARCHAR NOT NULL DEFA
 
 ## Limitaciones conocidas y pendientes
 
-- **Mocks.** El estimador (`estimador.py`) y el planificador (`planificador.py`) están cableados en `main.py` con datos reales; el loop del agente refleja la media e incertidumbre aprendidas y una agenda recalculada de verdad tras un atraso.
+- **Tamaño de la tarea.** El estimador aprende un promedio por tipo; una tarea mucho más corta o larga que las habituales se predice mal. Ver [`docs/limites-y-riesgos.md`](docs/limites-y-riesgos.md).
+- **Integración.** El estimador (`estimador.py`) y el planificador (`planificador.py`) están cableados en `main.py` con datos reales; el loop del agente refleja la media e incertidumbre aprendidas y una agenda recalculada de verdad tras un atraso.
 - **Un solo usuario.** No hay tabla ni columna de usuario; los bloques libres no se asocian a nadie.
 - **Sin endpoint de "empezar".** Las horas de inicio y fin se envían juntas al terminar la tarea.
 - **Sin endpoint para consultar la agenda actual.** La agenda solo se devuelve al terminar una tarea.

@@ -19,7 +19,7 @@ El promedio global diluye el efecto porque mezcla tipos con y sin sesgo. Separan
 
 | Tipo | MAE estimador (min) | MAE línea base (min) | Mejora |
 |---|---:|---:|---:|
-| estudio | 12.8 | 14.1 | 10 % menos |
+| estudio_parcial | 12.8 | 14.1 | 10 % menos |
 | lectura | 7.2 | 8.2 | 12 % menos |
 | programacion | 24.2 | 59.2 | 59 % menos |
 | taller | 19.7 | 18.4 | -7 % menos |

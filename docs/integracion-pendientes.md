@@ -4,7 +4,9 @@ Lista de puntos de fricción encontrados al integrar los tres módulos en `main`
 Ninguno tumba el sistema hoy, pero conviene decidirlos entre los tres (US-D4) antes
 del cierre. Ordenados por impacto.
 
-## 1. Catálogo de tipos de tarea inconsistente (prioridad alta)
+## 1. Catálogo de tipos de tarea inconsistente (resuelto el 5 dic)
+
+Se usa `estudio_parcial` en todo el proyecto; el estimador acepta `estudio` como alias. Lo que sigue describe el problema original.
 
 Los módulos no usan el mismo conjunto de tipos:
 
