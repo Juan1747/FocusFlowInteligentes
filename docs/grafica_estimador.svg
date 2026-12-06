@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" font-family="Arial, sans-serif" fill="#1f2933">
+<rect width="960" height="540" fill="#fff"/>
+<text x="40" y="52" font-size="30" font-weight="bold">Aprender reduce el error de estimación</text>
+<text x="40" y="82" font-size="17">Error medio en minutos (menos es mejor) · perfiles sintéticos, tramo de prueba</text>
+<rect x="40" y="102" width="18" height="18" fill="#9aa5b1"/><text x="66" y="117" font-size="17">Sin aprender (línea base)</text>
+<rect x="320" y="102" width="18" height="18" fill="#2563eb"/><text x="346" y="117" font-size="17">FocusFlow</text>
+<text x="40" y="162" font-size="19" font-weight="bold">Subestima programación</text>
+<rect x="260" y="174" width="520" height="32" fill="#9aa5b1"/>
+<text x="788" y="197" font-size="20">24.1 min</text>
+<rect x="260" y="212" width="365" height="32" fill="#2563eb"/>
+<text x="633" y="235" font-size="20">16.9 min</text>
+<text x="40" y="287" font-size="19" font-weight="bold">Rinde menos de noche</text>
+<rect x="260" y="299" width="489" height="32" fill="#9aa5b1"/>
+<text x="757" y="322" font-size="20">22.7 min</text>
+<rect x="260" y="337" width="416" height="32" fill="#2563eb"/>
+<text x="684" y="360" font-size="20">19.3 min</text>
+<text x="40" y="412" font-size="19" font-weight="bold">Estima bien, con ruido</text>
+<rect x="260" y="424" width="461" height="32" fill="#9aa5b1"/>
+<text x="729" y="447" font-size="20">21.4 min</text>
+<rect x="260" y="462" width="383" height="32" fill="#2563eb"/>
+<text x="651" y="485" font-size="20">17.8 min</text>
+</svg>

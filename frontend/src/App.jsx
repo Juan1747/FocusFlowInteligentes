@@ -93,6 +93,11 @@ export default function App() {
       </header>
 
       <main className="contenido">
+        {import.meta.env.VITE_PERFIL_DEMO && (
+          <div className="caja caja-info" role="note">
+            <p>Datos de demostración · {import.meta.env.VITE_PERFIL_DEMO} (perfil ficticio)</p>
+          </div>
+        )}
         <Pantalla
           ir={ir}
           avisar={setAviso}

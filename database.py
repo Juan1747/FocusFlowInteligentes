@@ -1,7 +1,10 @@
+import os
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-SQLALCHEMY_DATABASE_URL = "sqlite:///./focusflow.db"
+# FOCUSFLOW_DB elige otro archivo (p. ej. focusflow_demo.db para la demo).
+SQLALCHEMY_DATABASE_URL = f"sqlite:///./{os.getenv('FOCUSFLOW_DB', 'focusflow.db')}"
 
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL,

@@ -18,7 +18,7 @@ perfiles sintéticos.
 Qué produce
 -----------
 Cada perfil genera una lista de `TareaSimulada` con:
-    tipo                  el tipo de tarea (programacion, lectura, taller, estudio)
+    tipo                  el tipo de tarea (programacion, lectura, taller, estudio_parcial)
     estimacion_usuario    lo que ESE usuario cree que va a tardar (con su sesgo)
     duracion_real         lo que tardó de verdad (lo que el estimador debe aprender)
 
@@ -47,7 +47,7 @@ DURACION_REAL_BASE: Dict[str, float] = {
     "programacion": 150.0,
     "lectura": 60.0,
     "taller": 120.0,
-    "estudio": 90.0,
+    "estudio_parcial": 90.0,
 }
 
 TIPOS = list(DURACION_REAL_BASE.keys())

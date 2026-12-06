@@ -10,7 +10,7 @@ Historias que implementa este archivo:
 
 Idea central
 ------------
-Por cada *tipo* de tarea (programacion, lectura, taller, estudio...) el estimador
+Por cada *tipo* de tarea (programacion, lectura, taller, estudio_parcial...) el estimador
 guarda una creencia sobre cuánto dura ese tipo: una media `mu`, una varianza
 (incertidumbre) y cuántas observaciones la respaldan `n`. Cuando el usuario pide
 una predicción, el estimador NO devuelve solo `mu`: mezcla la estimación cruda del
@@ -132,8 +132,12 @@ class Estimador:
 
     # ---------- US-A1: estructura por tipo ----------
 
+    # Nombres antiguos de un tipo: se aprenden junto con el nombre actual.
+    ALIAS = {"estudio": "estudio_parcial"}
+
     def _estado(self, tipo: str) -> EstadoTipo:
         """Devuelve (creándolo si hace falta) el estado de un tipo de tarea."""
+        tipo = self.ALIAS.get(tipo, tipo)
         if tipo not in self._tipos:
             self._tipos[tipo] = EstadoTipo()
         return self._tipos[tipo]
@@ -194,7 +198,7 @@ class Estimador:
         if estimacion_usuario <= 0:
             raise ValueError("estimacion_usuario debe ser mayor que 0")
 
-        estado = self._tipos.get(tipo, EstadoTipo())
+        estado = self._tipos.get(self.ALIAS.get(tipo, tipo), EstadoTipo())
         w = self._peso_historia(estado.n)
         duracion_esperada = w * estado.media + (1 - w) * estimacion_usuario
 
