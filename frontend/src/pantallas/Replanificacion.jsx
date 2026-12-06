@@ -140,8 +140,9 @@ export default function Replanificacion({ ir, replanificacion }) {
 
       <h2>Antes y después</h2>
       <p className="ayuda">
-        La explicación compara con lo que habría pasado si la tarea hubiera durado lo estimado. Esta
-        tabla compara con la agenda que veías justo antes de terminarla.
+        Las horas pueden diferir. La frase compara con el plan si la tarea hubiera durado lo que{' '}
+        <strong>tú dijiste</strong>. La tabla compara con la agenda que{' '}
+        <strong>tenías en pantalla</strong>, que usaba la duración prevista por FocusFlow.
       </p>
       {filas.length === 0 ? (
         <p className="ayuda">No quedan tareas pendientes.</p>
