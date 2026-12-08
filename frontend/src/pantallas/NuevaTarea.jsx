@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react'
 import { crearTarea, estimar, interpretar } from '../api.js'
 import { CajaError, Confianza, Encabezado } from '../componentes.jsx'
-import { PRIORIDADES, TIPOS, aIsoLocal, desdeIso, etiquetaTipo, fmtDuracion, sumarDias } from '../formato.js'
+import {
+  PRIORIDADES,
+  TIPOS,
+  aIsoLocal,
+  desdeIso,
+  etiquetaTipo,
+  fmtDuracion,
+  minutosReservados,
+  sumarDias,
+} from '../formato.js'
 
 const DURACIONES_RAPIDAS = [30, 60, 90, 120, 180]
 
@@ -102,7 +111,9 @@ export default function NuevaTarea({ ir, avisar }) {
     }
   }
 
-  const diferencia = prediccion ? prediccion.duracion_esperada_min - Math.round(estimacion) : 0
+  const reservada = prediccion ? minutosReservados(prediccion, Math.round(estimacion)) : 0
+  const probable = prediccion?.duracion_esperada_min ?? 0
+  const diferencia = prediccion ? reservada - Math.round(estimacion) : 0
 
   return (
     <section>
@@ -255,22 +266,30 @@ export default function NuevaTarea({ ir, avisar }) {
             <>
               <p>
                 {prediccion.n_observaciones === 0 ? (
-                  <>Aún no hay historial de {etiquetaTipo(tipo).toLowerCase()}: se usará tu estimación y se irá corrigiendo.</>
+                  <>
+                    Aún no hay historial de {etiquetaTipo(tipo).toLowerCase()}: reservará{' '}
+                    <strong>{fmtDuracion(reservada)}</strong>, tu estimación con un margen por si toma más, y lo irá
+                    ajustando.
+                  </>
                 ) : (
                   <>
                     Según tus {prediccion.n_observaciones} tarea{prediccion.n_observaciones === 1 ? '' : 's'} de{' '}
-                    {etiquetaTipo(tipo).toLowerCase()}, reservará <strong>{fmtDuracion(prediccion.duracion_esperada_min)}</strong>
+                    {etiquetaTipo(tipo).toLowerCase()}, lo más probable es que te tome{' '}
+                    {fmtDuracion(probable)}. Reservará <strong>{fmtDuracion(reservada)}</strong>
                     {diferencia > 0 && <> ({fmtDuracion(diferencia)} más de lo que estimas)</>}
                     {diferencia < 0 && <> ({fmtDuracion(-diferencia)} menos de lo que estimas)</>}.
                   </>
                 )}
               </p>
-              {estimacion > 0 && prediccion.duracion_esperada_min !== Math.round(estimacion) && (
+              <p className="ayuda">
+                El margen es para que, si se alarga, no empuje lo que sigue. Si terminas antes, ese tiempo queda libre.
+              </p>
+              {estimacion > 0 && reservada !== Math.round(estimacion) && (
                 <div className="comparacion-mini">
                   <span>Tú</span>
-                  <span className="duracion-barra" style={{ width: `${(estimacion / Math.max(estimacion, prediccion.duracion_esperada_min)) * 100}%` }} />
+                  <span className="duracion-barra" style={{ width: `${(estimacion / Math.max(estimacion, reservada)) * 100}%` }} />
                   <span>FocusFlow</span>
-                  <span className="duracion-barra reservada" style={{ width: `${(prediccion.duracion_esperada_min / Math.max(estimacion, prediccion.duracion_esperada_min)) * 100}%` }} />
+                  <span className="duracion-barra reservada" style={{ width: `${(reservada / Math.max(estimacion, reservada)) * 100}%` }} />
                 </div>
               )}
               <Confianza estimacion={prediccion} />

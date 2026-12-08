@@ -95,6 +95,14 @@ export function fmtDuracion(minutos) {
   return `${r} min`
 }
 
+/**
+ * Minutos que FocusFlow reserva para una tarea: la duración esperada más un
+ * margen por la incertidumbre (percentil 80 del estimador), para que pocas
+ * tareas se pasen de su espacio. Sin estimación, lo que dijo el usuario.
+ */
+export const minutosReservados = (estimacion, tuya) =>
+  estimacion?.duracion_reservada_min ?? estimacion?.duracion_esperada_min ?? tuya
+
 export const minutosEntre = (a, b) => Math.round((new Date(b) - new Date(a)) / 60000)
 
 /** Texto corto para la holgura de una tarea en riesgo. */

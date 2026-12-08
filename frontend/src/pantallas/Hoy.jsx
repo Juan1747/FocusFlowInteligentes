@@ -1,8 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { editarTarea, terminarTarea } from '../api.js'
 import { CajaError, Cargando, Encabezado, ReglaDia, Vacio } from '../componentes.jsx'
-import TarjetaTarea from '../TarjetaTarea.jsx'
-import { aIsoLocal, desdeIso, esMismoDia, fmtDuracion, fmtFechaHora, minutosEntre } from '../formato.js'
+import TarjetaTarea, { textoRiesgo } from '../TarjetaTarea.jsx'
+import {
+  aIsoLocal,
+  desdeIso,
+  esMismoDia,
+  etiquetaTipo,
+  fmtDuracion,
+  fmtFechaHora,
+  fmtHora,
+  minutosEntre,
+  minutosReservados,
+} from '../formato.js'
 import { useAgenda } from '../useAgenda.js'
 
 // Hora real de inicio, guardada al pulsar "Empezar" (el backend solo recibe
@@ -60,21 +70,9 @@ export default function Hoy({ ir, avisar, setReplanificacion }) {
     }
   }
 
-  const tarjeta = (tarea, item) => (
-    <TarjetaTarea
-      key={tarea.id}
-      tarea={tarea}
-      item={item}
-      estimacion={datos.estimaciones.get(tarea.id)}
-      holgura={riesgoPorId.get(tarea.id)}
-      sinEspacio={!item && tarea.estado !== 'terminada'}
-    >
+  const acciones = (tarea, item) => (
+    <>
       <div className="acciones">
-        {tarea.estado === 'pendiente' && (
-          <button type="button" className="boton secundario" onClick={() => empezar(tarea)}>
-            Empezar
-          </button>
-        )}
         <button
           type="button"
           className="boton"
@@ -83,6 +81,11 @@ export default function Hoy({ ir, avisar, setReplanificacion }) {
         >
           Terminar
         </button>
+        {tarea.estado === 'pendiente' && (
+          <button type="button" className="boton secundario" onClick={() => empezar(tarea)}>
+            Empezar ahora
+          </button>
+        )}
       </div>
       {terminando === tarea.id && (
         <FormularioTerminar
@@ -92,6 +95,19 @@ export default function Hoy({ ir, avisar, setReplanificacion }) {
           alTerminar={terminar}
         />
       )}
+    </>
+  )
+
+  const tarjeta = (tarea, item) => (
+    <TarjetaTarea
+      key={tarea.id}
+      tarea={tarea}
+      item={item}
+      estimacion={datos.estimaciones.get(tarea.id)}
+      holgura={riesgoPorId.get(tarea.id)}
+      sinEspacio={!item && tarea.estado !== 'terminada'}
+    >
+      {acciones(tarea, item)}
     </TarjetaTarea>
   )
 
@@ -143,15 +159,23 @@ export default function Hoy({ ir, avisar, setReplanificacion }) {
       {enCurso.length > 0 && (
         <>
           <h2>En curso</h2>
-          <div className="lista">
-            {enCurso.map((t) => tarjeta(t, indices.itemPorId.get(t.id)))}
-          </div>
+          {enCurso.map((t) => (
+            <EnCurso
+              key={t.id}
+              tarea={t}
+              item={indices.itemPorId.get(t.id)}
+              estimacion={datos.estimaciones.get(t.id)}
+              holgura={riesgoPorId.get(t.id)}
+            >
+              {acciones(t, indices.itemPorId.get(t.id))}
+            </EnCurso>
+          ))}
         </>
       )}
 
       <h2>Tu agenda de hoy</h2>
       {deHoy.filter((a) => !enCurso.some((t) => t.id === a.tarea_id)).length ? (
-        <div className="lista">
+        <div className="itinerario">
           {deHoy
             .filter((a) => !enCurso.some((t) => t.id === a.tarea_id))
             .map((a) => tarjeta(tareaPorId.get(a.tarea_id), a))}
@@ -280,5 +304,59 @@ function FormularioTerminar({ tarea, item, alCancelar, alTerminar }) {
         </button>
       </div>
     </form>
+  )
+}
+
+/**
+ * La tarea que el usuario tiene entre manos: cuánto lleva contra lo que
+ * FocusFlow reservó y dónde queda el plazo, sobre una misma escala.
+ */
+function EnCurso({ tarea, item, estimacion, holgura, children }) {
+  const [ahora, setAhora] = useState(() => new Date())
+  useEffect(() => {
+    const t = setInterval(() => setAhora(new Date()), 30000)
+    return () => clearInterval(t)
+  }, [])
+
+  const guardado = localStorage.getItem(claveInicio(tarea.id))
+  const inicio = guardado ? desdeIso(guardado) : item?.inicioFecha ?? ahora
+  const reservada = minutosReservados(estimacion, tarea.estimacion_usuario_min)
+  const llevas = Math.max(0, minutosEntre(inicio, ahora))
+  const hastaPlazo = minutosEntre(inicio, desdeIso(tarea.limite))
+  const plazoCerca = hastaPlazo > 0 && hastaPlazo <= reservada * 2
+  const escala = Math.max(reservada, llevas, plazoCerca ? hastaPlazo : 0) * 1.05
+  const pct = (m) => `${Math.min(100, (m / escala) * 100)}%`
+  const pasado = llevas > reservada
+  const riesgo = textoRiesgo(holgura, false)
+
+  return (
+    <article className={`foco ${riesgo ? 'en-riesgo' : ''}`}>
+      <p className="foco-desde">
+        Empezaste a las {fmtHora(inicio)} · {etiquetaTipo(tarea.tipo).toLowerCase()} · vence{' '}
+        {fmtFechaHora(tarea.limite).replace(/^Hoy/, 'hoy').replace(/^Mañana/, 'mañana')}
+      </p>
+      <h3 className="foco-titulo">{tarea.nombre}</h3>
+
+      <div className="foco-escala" role="img" aria-label={`Llevas ${fmtDuracion(llevas)} de ${fmtDuracion(reservada)} reservados`}>
+        <span className="foco-reservado" style={{ width: pct(reservada) }} />
+        <span className={`foco-llevas ${pasado ? 'pasado' : ''}`} style={{ width: pct(llevas) }} />
+        {plazoCerca && (
+          <span className="foco-plazo" style={{ left: pct(hastaPlazo) }}>
+            <span>Plazo {fmtHora(desdeIso(tarea.limite))}</span>
+          </span>
+        )}
+      </div>
+
+      <p className="foco-cifras">
+        <span className="foco-llevas-texto">{fmtDuracion(llevas)}</span>
+        {pasado ? (
+          <> llevas, {fmtDuracion(llevas - reservada)} más de los {fmtDuracion(reservada)} reservados.</>
+        ) : (
+          <> de {fmtDuracion(reservada)} reservados. Te quedan {fmtDuracion(reservada - llevas)}.</>
+        )}
+      </p>
+      {riesgo && <p className="tarea-riesgo">{riesgo}</p>}
+      {children}
+    </article>
   )
 }

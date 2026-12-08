@@ -296,35 +296,106 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .comparacion-nota { margin-top: 0.4rem; color: var(--grafito); }
 
-/* ---------- Tarjetas de tarea ---------- */
+/* ---------- Tareas: itinerario del día ---------- */
 
 .lista { display: flex; flex-direction: column; gap: 0.75rem; }
-.tarjeta {
-  display: grid; grid-template-columns: 7.25rem 1fr; gap: 1.25rem;
-  padding: 1rem 1.1rem;
-  background: var(--hoja);
-  border: var(--linea) solid var(--cuadricula);
-  border-left: 6px solid var(--tinta);
+.itinerario { display: flex; flex-direction: column; }
+
+.tarea {
+  --nodo: var(--tinta);
+  position: relative;
+  display: grid; grid-template-columns: 7rem 1.75rem minmax(0, 1fr);
+  padding: 1rem 0 1.25rem;
+  border-bottom: 1px solid var(--cuadricula);
 }
-.tarjeta.en-riesgo { border-left-color: var(--correccion); }
-.tarjeta.estado-en_progreso { border-left-color: var(--resaltador); box-shadow: inset 0 0 0 1.5px var(--tinta); }
-.tarjeta-hora {
-  display: flex; flex-direction: column;
+.itinerario .tarea:last-child { border-bottom: 0; }
+/* la línea del día une los nodos de una tarea a la siguiente */
+.itinerario .tarea::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: calc(7rem + 0.875rem - 1px);
+  border-left: 2px solid var(--tinta);
+}
+.itinerario .tarea:first-child::before { top: 1.5rem; }
+.itinerario .tarea:last-child::before { bottom: calc(100% - 1.5rem); }
+.tarea.en-riesgo { --nodo: var(--correccion); }
+.tarea-nodo {
+  position: relative; z-index: 1; justify-self: center;
+  width: 0.9rem; height: 0.9rem; margin-top: 0.35rem;
+  background: var(--papel); border: 3px solid var(--nodo);
+}
+.tarea.atrasada .tarea-nodo { background: var(--correccion); }
+
+.tarea-hora {
+  display: flex; flex-direction: column; padding-right: 0.5rem;
   font-variant-numeric: tabular-nums;
+}
+.hora-dia { font-size: 0.8rem; color: var(--grafito); }
+.hora-inicio {
+  font-weight: 800; font-size: 1.1rem; line-height: 1.25; white-space: nowrap;
   font-variation-settings: 'wdth' var(--ancho-expandido);
 }
-.hora-inicio { font-weight: 800; font-size: 1.1rem; line-height: 1.2; white-space: nowrap; }
-.hora-fin { white-space: nowrap; }
-.hora-fin { color: var(--grafito); font-size: 0.9rem; }
-.tarjeta-titulo { font-size: 1.1rem; }
-.tarjeta-meta { color: var(--grafito); font-size: 0.9rem; margin-top: 0.15rem; }
-.tachado-suave { text-decoration: line-through; text-decoration-color: var(--correccion); }
-.insignias { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.6rem; }
+.hora-fin { color: var(--grafito); font-size: 0.85rem; white-space: nowrap; }
+.hora-duracion { display: none; }
 
-/* duración: lo que dijiste contra lo que FocusFlow reserva */
-.duracion { margin-top: 0.6rem; display: grid; gap: 3px; max-width: 26rem; }
-.duracion-barra { height: 6px; background: var(--grafito); opacity: 0.45; }
-.duracion-barra.reservada { background: var(--boligrafo); opacity: 1; }
+.tarea-cuerpo { min-width: 0; }
+.tarea-titulo { font-size: 1.15rem; line-height: 1.3; }
+.tarea-riesgo {
+  display: inline-block; margin: 0.35rem 0 0.1rem; padding: 0.05rem 0.5rem;
+  background: var(--correccion); color: var(--hoja);
+  font-size: 0.85rem; font-weight: 700;
+}
+.tarea-meta { color: var(--grafito); font-size: 0.9rem; margin-top: 0.25rem; }
+.tarea .acciones { margin-top: 0.75rem; }
+.tarea .acciones .boton { min-height: 2.25rem; padding: 0.3rem 0.9rem; }
+
+/* reserva: una sola barra con la marca de lo que dijo el usuario */
+.reserva { margin-top: 0.7rem; max-width: 30rem; }
+.reserva-barra { position: relative; height: 8px; background: var(--hoja-2); }
+.reserva-relleno { position: absolute; left: 0; top: 0; bottom: 0; background: var(--boligrafo); }
+/* margen por incertidumbre: el mismo azul, rayado, para que se lea como "por si acaso" */
+.reserva-margen {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  background: repeating-linear-gradient(135deg, var(--boligrafo) 0 2px, transparent 2px 5px);
+  opacity: 0.55;
+}
+.reserva-tuya {
+  position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px;
+  background: var(--tinta);
+}
+.reserva-texto { font-size: 0.85rem; color: var(--grafito); margin-top: 0.35rem; }
+.reserva-texto strong { color: var(--tinta); font-weight: 650; }
+.reserva-confianza.nivel-alta { color: var(--verde); }
+.reserva-confianza.nivel-baja { color: var(--alerta); }
+
+/* tarea en curso: panel de foco */
+.foco {
+  padding: 1.4rem 1.6rem 1.5rem;
+  background: var(--hoja);
+  border: var(--linea) solid var(--tinta); border-left: 10px solid var(--resaltador);
+}
+.foco-desde { color: var(--grafito); font-size: 0.9rem; }
+.foco-titulo {
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem); font-weight: 800; line-height: 1.15;
+  font-variation-settings: 'wdth' var(--ancho-expandido); margin: 0.25rem 0 1.1rem;
+}
+.foco-escala { position: relative; height: 1.4rem; background: var(--hoja-2); margin-top: 1.6rem; }
+.foco-reservado {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  background: var(--boligrafo-suave);
+  border-right: 3px solid var(--boligrafo);
+}
+.foco-llevas { position: absolute; left: 0; top: 0.35rem; bottom: 0.35rem; background: var(--tinta); }
+.foco-llevas.pasado { background: var(--correccion); }
+.foco-plazo { position: absolute; top: -0.4rem; bottom: -0.4rem; width: 0; border-left: 2px dashed var(--correccion); }
+.foco-plazo span {
+  position: absolute; bottom: 100%; left: 0; transform: translateX(-50%);
+  white-space: nowrap; font-size: 0.75rem; font-weight: 700; color: var(--correccion);
+}
+.foco-cifras { margin-top: 0.75rem; font-size: 1.05rem; }
+.foco-llevas-texto {
+  font-weight: 800; font-size: 1.35rem; font-variant-numeric: tabular-nums;
+  font-variation-settings: 'wdth' var(--ancho-expandido);
+}
+.foco .acciones { margin-top: 1rem; }
 
 .insignia {
   display: inline-flex; align-items: center;
@@ -523,9 +594,10 @@ textarea { width: 100%; min-height: 3.2rem; resize: vertical; line-height: 1.45;
 .lateral > .boton { width: 100%; }
 .lateral-titulo { display: flex; justify-content: space-between; align-items: center; }
 .lateral-titulo h3 { margin: 0; }
-.lateral .tarjeta { grid-template-columns: 1fr; gap: 0.35rem; border-color: var(--cuadricula); }
-.lateral .tarjeta-hora { flex-direction: row; align-items: baseline; gap: 0.5rem; }
-.lateral .tarjeta-hora .hora-fin::before { content: '– '; }
+.lateral .tarea { grid-template-columns: 1fr; padding: 0; border: 0; }
+.lateral .tarea-nodo { display: none; }
+.lateral .tarea-hora { flex-direction: row; align-items: baseline; gap: 0.5rem; margin-bottom: 0.25rem; }
+.lateral .tarea-hora .hora-fin::before { content: '– '; }
 
 .filas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .fila {
@@ -646,9 +718,13 @@ button.linea-tarea:hover { filter: brightness(1.15); }
   .barra-pie { display: none; }
   .contenido { padding: 1.5rem 1rem 4rem; }
   .encabezado { flex-direction: column; align-items: flex-start; }
-  .tarjeta { grid-template-columns: 1fr; gap: 0.35rem; }
-  .tarjeta-hora { flex-direction: row; align-items: baseline; gap: 0.5rem; }
-  .tarjeta-hora .hora-fin::before { content: '– '; }
+  .tarea { grid-template-columns: 1.5rem minmax(0, 1fr); }
+  .tarea-hora { grid-column: 2; flex-direction: row; align-items: baseline; gap: 0.5rem; }
+  .tarea-hora .hora-fin::before { content: '– '; }
+  .tarea-nodo { grid-column: 1; grid-row: 1; }
+  .tarea-cuerpo { grid-column: 2; }
+  .itinerario .tarea::before { left: calc(0.75rem - 1px); }
+  .foco { padding: 1.1rem 1.1rem 1.25rem; }
   .grupo-dia h2 { top: 3.25rem; }
   .comparacion-fila { grid-template-columns: 1fr; gap: 0.25rem; }
   .burbuja { max-width: 100%; }

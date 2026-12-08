@@ -3,7 +3,7 @@
 // Todas las rutas van por /api: el servidor de Vite las reenvía al backend
 // (ver vite.config.js). Las fechas viajan en ISO 8601, hora local, sin zona.
 
-import { aIsoLocal, desdeIso } from './formato.js'
+import { aIsoLocal, desdeIso, minutosReservados } from './formato.js'
 
 const BASE = '/api'
 
@@ -144,7 +144,8 @@ export async function calcularAgenda(desde = new Date()) {
       tareas: pendientes.map((t) => ({
         id: t.id,
         tipo: t.tipo,
-        duracion_min: estimaciones.get(t.id).duracion_esperada_min,
+        // Con margen: agendar la esperada dejaría que la mitad se pasara.
+        duracion_min: minutosReservados(estimaciones.get(t.id), t.estimacion_usuario_min),
         limite: t.limite,
         prioridad: t.prioridad,
       })),

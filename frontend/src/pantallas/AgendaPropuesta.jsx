@@ -11,6 +11,7 @@ import {
   fmtFechaHora,
   fmtHora,
   minutosEntre,
+  minutosReservados,
   sumarDias,
   textoHolgura,
 } from '../formato.js'
@@ -254,7 +255,7 @@ export default function AgendaPropuesta({ ir }) {
                     <button type="button" className="fila" onClick={() => setElegida(t.id)} aria-pressed={elegida === t.id}>
                       <span className="fila-nombre">{t.nombre}</span>
                       <span className="fila-meta">
-                        {fmtDuracion(datos.estimaciones.get(t.id)?.duracion_esperada_min ?? t.estimacion_usuario_min)} ·
+                        {fmtDuracion(minutosReservados(datos.estimaciones.get(t.id), t.estimacion_usuario_min))} ·
                         vence {fmtFechaHora(t.limite)}
                       </span>
                     </button>

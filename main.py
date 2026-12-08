@@ -24,7 +24,7 @@ def cargar_historial(destino: Estimador, db: Session) -> int:
         .all()
     )
     for r in registros:
-        destino.actualizar(r.tipo, r.duracion_real_min)
+        destino.actualizar(r.tipo, r.duracion_real_min, r.estimacion_min)
     return len(registros)
 
 
@@ -177,7 +177,9 @@ def _peticion_plan(db: Session, desde: datetime) -> schemas.PlanificarRequest:
             schemas.TareaPlanificar(
                 id=t.id,
                 tipo=t.tipo,
-                duracion_min=estimacion.duracion_esperada_min,
+                # Se agenda con margen (US-B2): la esperada dejaría que la mitad
+                # de las tareas se pasara de su espacio.
+                duracion_min=estimacion.duracion_reservada_min or estimacion.duracion_esperada_min,
                 limite=t.limite,
                 prioridad=t.prioridad,
             )
@@ -239,7 +241,11 @@ def terminar_tarea(tarea_id: int, payload: schemas.TerminarTareaRequest, db: Ses
 
     # 2. Actualizar el modelo del mundo
     estado_estimador = actualizar_estimador(
-        schemas.ActualizarEstimadorRequest(tipo=db_tarea.tipo, duracion_real_min=duracion_real_min)
+        schemas.ActualizarEstimadorRequest(
+            tipo=db_tarea.tipo,
+            duracion_real_min=duracion_real_min,
+            estimacion_usuario_min=duracion_estimada_min,
+        )
     )
     logger.info(
         "[2 actualizar] %s: media=%s min, incertidumbre=%s min, n=%s",
