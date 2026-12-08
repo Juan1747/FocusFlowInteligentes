@@ -66,7 +66,7 @@ def comparar_linea_base(filas):
         prediccion = est.predecir(tipo, estimado).duracion_esperada_min
         for clave in (tipo, "TOTAL"):
             errores.setdefault(clave, []).append((abs(prediccion - real), abs(estimado - real)))
-        est.actualizar(tipo, real)
+        est.actualizar(tipo, real, estimado)
     return {k: tuple(sum(c) / len(c) for c in zip(*v)) for k, v in errores.items()}
 
 

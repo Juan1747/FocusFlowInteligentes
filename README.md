@@ -127,7 +127,6 @@ Terminal 2:
 
 ```powershell
 cd frontend
-$env:VITE_PERFIL_DEMO="Alex"
 npm run dev
 ```
 

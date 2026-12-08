@@ -23,7 +23,7 @@ def test_reconstruye_lo_aprendido():
 
     with Session(motor) as db:
         for i, (tipo, estimado, real) in enumerate(datos):
-            original.actualizar(tipo, real)
+            original.actualizar(tipo, real, estimado)
             db.add(models.Registro(
                 tarea_id=i + 1, tipo=tipo, estimacion_min=estimado,
                 duracion_real_min=real, terminada_en=inicio + timedelta(days=i),
@@ -39,8 +39,8 @@ def test_reconstruye_lo_aprendido():
 
 def test_nombre_antiguo_de_estudio():
     est = Estimador()
-    est.actualizar("estudio", 100)
-    est.actualizar("estudio_parcial", 100)
+    est.actualizar("estudio", 100, 80)
+    est.actualizar("estudio_parcial", 100, 80)
     assert est.predecir("estudio_parcial", 60).n_observaciones == 2
     assert est.predecir("estudio", 60) == est.predecir("estudio_parcial", 60)
 

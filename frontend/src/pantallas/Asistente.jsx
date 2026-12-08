@@ -165,7 +165,7 @@ export default function Asistente({ ir, avisar }) {
 
   const disponible = estado?.disponible
   return (
-    <section className="estrecha chat">
+    <section className="chat-pantalla">
       <Encabezado
         titulo="Asistente"
         acciones={
@@ -197,18 +197,11 @@ export default function Asistente({ ir, avisar }) {
         </div>
       )}
 
+      <div className="con-lateral">
+      <div className="chat">
       <div className="conversacion" aria-live="polite">
         {mensajes.length === 0 && disponible && (
-          <div className="sugerencias">
-            <p className="ayuda">Prueba con:</p>
-            <div className="chips">
-              {SUGERENCIAS.map((s) => (
-                <button key={s} type="button" className="chip" onClick={() => enviar(s)}>
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
+          <p className="ayuda vacio-chat">Escribe una pregunta o elige una idea de la columna.</p>
         )}
 
         {mensajes.map((m, i) =>
@@ -276,6 +269,30 @@ export default function Asistente({ ir, avisar }) {
           Enviar
         </button>
       </form>
+      </div>
+
+      <aside className="lateral" aria-label="Ideas para preguntar">
+        <div className="lateral-seccion">
+          <h3>Prueba con</h3>
+          <ul className="filas">
+            {SUGERENCIAS.map((sug) => (
+              <li key={sug}>
+                <button type="button" className="fila" onClick={() => enviar(sug)} disabled={!disponible || pensando}>
+                  <span className="fila-nombre">{sug}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="lateral-seccion">
+          <h3>Qué puede hacer</h3>
+          <p className="ayuda">
+            Consulta tus tareas, tu tiempo libre, la agenda y tu historial. Si le pides un cambio, te lo propone y
+            solo se aplica cuando lo confirmas.
+          </p>
+        </div>
+      </aside>
+      </div>
     </section>
   )
 }

@@ -93,3 +93,63 @@ export function Prioridad({ prioridad }) {
     </span>
   )
 }
+
+/**
+ * El día como una regla horizontal: tiempo libre rayado, tareas agendadas en
+ * tinta (rojo si están en riesgo, amarillo si están en curso) y la línea de
+ * "ahora". La lista de abajo dice lo mismo en texto; esto es la vista rápida.
+ */
+export function ReglaDia({ items, bloques, enCurso = new Set(), enRiesgo = new Map(), ahora = new Date() }) {
+  const horas = [
+    ahora.getHours(),
+    ...items.flatMap((a) => [a.inicioFecha.getHours(), a.finFecha.getHours() + 1]),
+    ...bloques.flatMap((b) => [b.inicio.getHours(), b.fin.getHours() + (b.fin.getMinutes() ? 1 : 0)]),
+  ]
+  const desde = Math.max(0, Math.min(7, ...horas))
+  const hasta = Math.min(24, Math.max(22, ...horas))
+  const base = new Date(ahora)
+  base.setHours(desde, 0, 0, 0)
+  const total = (hasta - desde) * 60
+  const pos = (fecha) => Math.min(100, Math.max(0, ((fecha - base) / 60000 / total) * 100))
+  const tramo = (a, b) => ({ left: `${pos(a)}%`, width: `${pos(b) - pos(a)}%` })
+  const marcas = []
+  for (let h = desde; h <= hasta; h += 1) marcas.push(h)
+
+  return (
+    <figure className="regla-dia" aria-label="Tu día, de hora en hora">
+      <div className="regla-pista">
+        {marcas.map((h) => (
+          <span key={h} className="regla-hora" style={{ left: `${((h - desde) / (hasta - desde)) * 100}%` }} />
+        ))}
+        {bloques.map((b, i) => (
+          <span key={i} className="regla-libre" style={tramo(b.inicio, b.fin)} />
+        ))}
+        {items.map((a) => (
+          <span
+            key={a.tarea_id}
+            className={`regla-tarea ${enRiesgo.has(a.tarea_id) ? 'en-riesgo' : ''} ${enCurso.has(a.tarea_id) ? 'en-curso' : ''}`}
+            style={tramo(a.inicioFecha, a.finFecha)}
+            title={a.nombre}
+          >
+            {a.nombre}
+          </span>
+        ))}
+        <span className="regla-ahora" style={{ left: `${pos(ahora)}%` }} title="Ahora" />
+      </div>
+      <div className="regla-escala" aria-hidden="true">
+        {marcas
+          .filter((h) => (h - desde) % 3 === 0)
+          .map((h) => (
+            <span key={h} style={{ left: `${((h - desde) / (hasta - desde)) * 100}%` }}>
+              {h}:00
+            </span>
+          ))}
+      </div>
+      <figcaption className="regla-leyenda">
+        <span><i className="muestra muestra-tarea" /> Tarea agendada</span>
+        <span><i className="muestra muestra-libre" /> Tiempo libre</span>
+        <span><i className="muestra muestra-ahora" /> Ahora</span>
+      </figcaption>
+    </figure>
+  )
+}

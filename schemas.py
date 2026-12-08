@@ -98,7 +98,11 @@ class EstimarRequest(BaseModel):
 
 
 class EstimarResponse(BaseModel):
+    # Lo más probable (la mediana): la mitad de las veces se tarda más.
     duracion_esperada_min: int
+    # Lo que se agenda: con margen según la incertidumbre (percentil 80), para
+    # que pocas tareas se pasen de su espacio. Opcional por compatibilidad.
+    duracion_reservada_min: Optional[int] = None
     incertidumbre_min: int
     confianza: Confianza
     n_observaciones: int
@@ -108,6 +112,10 @@ class EstimarResponse(BaseModel):
 class ActualizarEstimadorRequest(BaseModel):
     tipo: str = Field(..., examples=["programacion"])
     duracion_real_min: int = Field(..., gt=0, examples=[180])
+    # Lo que el usuario había estimado para esa tarea. El estimador aprende el
+    # sesgo real / estimado, así que sin este dato no corrige nada (opcional por
+    # compatibilidad con clientes anteriores).
+    estimacion_usuario_min: Optional[int] = Field(None, gt=0, examples=[90])
 
 
 class ActualizarEstimadorResponse(BaseModel):

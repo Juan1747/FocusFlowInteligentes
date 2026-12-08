@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { guardarBloquesDia, listarBloques } from '../api.js'
 import { CajaError, Cargando, Encabezado } from '../componentes.jsx'
+import LineaDia from '../LineaDia.jsx'
 import { claveDia, desdeIso, diaDesdeClave, fmtDia, fmtDuracion, minutosEntre, sumarDias } from '../formato.js'
 
 const PLANTILLAS = [
@@ -74,6 +75,17 @@ export default function BloquesLibres({ avisar }) {
 
   const semana = Array.from({ length: 7 }, (_, i) => claveDia(sumarDias(new Date(), i)))
   const problema = validar(rangos)
+  const rangosValidos = rangos
+    .filter((r) => r.inicio && r.fin && aMinutos(r.fin) > aMinutos(r.inicio))
+    .map((r) => {
+      const base = diaDesdeClave(dia)
+      const [hi, mi] = r.inicio.split(':').map(Number)
+      const [hf, mf] = r.fin.split(':').map(Number)
+      return {
+        inicio: new Date(base.getFullYear(), base.getMonth(), base.getDate(), hi, mi),
+        fin: new Date(base.getFullYear(), base.getMonth(), base.getDate(), hf, mf),
+      }
+    })
   const totalDia = rangos.reduce(
     (s, r) => s + (r.inicio && r.fin ? Math.max(0, aMinutos(r.fin) - aMinutos(r.inicio)) : 0),
     0,
@@ -133,6 +145,9 @@ export default function BloquesLibres({ avisar }) {
             >
               <span className="dia-nombre">{fmtDia(diaDesdeClave(clave), { corto: true })}</span>
               <span className="dia-total">{minutos ? fmtDuracion(minutos) : 'Sin bloques'}</span>
+              <span className="dia-medidor" aria-hidden="true">
+                <span style={{ width: `${Math.min(100, (minutos / 480) * 100)}%` }} />
+              </span>
             </button>
           )
         })}
@@ -142,6 +157,7 @@ export default function BloquesLibres({ avisar }) {
         </label>
       </div>
 
+      <div className="con-lateral">
       <div className="panel">
         <h2>
           {fmtDia(diaDesdeClave(dia), { conAnio: false })}
@@ -186,6 +202,15 @@ export default function BloquesLibres({ avisar }) {
             {guardando ? 'Guardando…' : sucio ? 'Guardar este día' : 'Guardado'}
           </button>
         </div>
+      </div>
+      <aside className="lateral" aria-label="Vista del día">
+        <h3>Así queda {fmtDia(diaDesdeClave(dia)).toLowerCase()}</h3>
+        {rangosValidos.length ? (
+          <LineaDia dia={diaDesdeClave(dia)} libres={rangosValidos} />
+        ) : (
+          <p className="ayuda">Agrega un bloque y lo verás aquí, hora a hora.</p>
+        )}
+      </aside>
       </div>
     </section>
   )

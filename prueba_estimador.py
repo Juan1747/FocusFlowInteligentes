@@ -19,6 +19,7 @@ Ejecutar:
     python prueba_estimador.py
 """
 
+import math
 import random
 
 from estimador import Estimador
@@ -63,7 +64,7 @@ def main() -> None:
     for i in range(1, N_OBSERVACIONES + 1):
         d = duracion_simulada()
         suma_real += d
-        est.actualizar(TIPO, d)
+        est.actualizar(TIPO, d, ESTIMACION_USUARIO)
 
         p = est.predecir(TIPO, ESTIMACION_USUARIO)
         estado = est._tipos[TIPO]
@@ -92,6 +93,23 @@ def main() -> None:
         "Tras aprender, la predicción debe haberse alejado de la estimación cruda"
     assert error_estimador < error_usuario, \
         "El estimador debe quedar MÁS cerca del promedio real que el usuario"
+
+    # --- Reserva con margen (lo que se agenda) ---
+    from estimador import DISPERSION_INICIAL, PERCENTIL_RESERVA
+    from statistics import NormalDist
+    z = NormalDist().inv_cdf(PERCENTIL_RESERVA)
+    frio = Estimador().predecir(TIPO, ESTIMACION_USUARIO)
+    esperado_frio = ESTIMACION_USUARIO * math.exp(z * DISPERSION_INICIAL)
+    print(f"\nReserva sin datos: {frio.duracion_reservada_min:.1f} min "
+          f"(estimación {ESTIMACION_USUARIO} + margen prudente)")
+    print(f"Reserva tras aprender: {pred_final.duracion_reservada_min:.1f} min "
+          f"(esperada {pred_final.duracion_esperada_min:.1f}, dispersión {pred_final.dispersion:.2f})")
+    assert abs(frio.duracion_reservada_min - esperado_frio) < 1e-9, \
+        "Sin datos, la reserva debe ser la estimación con el margen inicial"
+    assert pred_final.duracion_reservada_min > pred_final.duracion_esperada_min, \
+        "La reserva siempre debe dejar margen sobre la duración esperada"
+    assert pred_final.dispersion < DISPERSION_INICIAL, \
+        "Con datos poco variables, el margen debe encogerse respecto al supuesto inicial"
 
     print("\n✓ Todas las comprobaciones pasaron: el estimador aprende y mejora la")
     print("  predicción frente a usar la estimación cruda del usuario.")

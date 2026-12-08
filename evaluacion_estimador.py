@@ -89,7 +89,7 @@ def evaluar_perfil(tareas: Sequence[TareaSimulada]) -> Tuple[Metricas, Metricas]
     # El estimador aprende SOLO del tramo de entrenamiento.
     est = Estimador()
     for t in entrenamiento:
-        est.actualizar(t.tipo, t.duracion_real)
+        est.actualizar(t.tipo, t.duracion_real, t.estimacion_usuario)
 
     pred_estimador: List[Tuple[float, float]] = []
     pred_linea_base: List[Tuple[float, float]] = []
@@ -195,11 +195,9 @@ def _formato_reporte(resultados: Dict[str, Tuple[Metricas, Metricas]]) -> str:
     lineas.append(
         "En `programacion`, donde el usuario estima ~60 % de lo real, el estimador "
         "corrige el grueso del sesgo. En los tipos donde el usuario ya estima bien, "
-        "apenas cambia, y en alguno puede quedar marginalmente por debajo: cuando no "
-        "hay sesgo que corregir, mezclar la estimación del usuario con una media "
-        "aprendida que aún tiene ruido de muestra no aporta y puede añadir algo de "
-        "error. Es un límite conocido del método (ver US-D3), no un fallo: el "
-        "estimador gana donde hay algo que aprender y es casi neutro donde no."
+        "la corrección es pequeña: el estimador aplica el sesgo general del usuario "
+        "hasta que el tipo acumula datos propios. Cuando no hay sesgo que corregir, "
+        "el estimador queda casi neutro (ver US-D3)."
     )
     return "\n".join(lineas) + "\n"
 

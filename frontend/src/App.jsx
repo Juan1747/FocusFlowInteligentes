@@ -75,9 +75,16 @@ export default function App() {
           <img src="/icono.svg" alt="" width="28" height="28" />
           <span>FocusFlow</span>
         </a>
+        <a
+          className="boton-nueva"
+          href="#/nueva"
+          aria-current={ruta === 'nueva' ? 'page' : undefined}
+        >
+          + Nueva tarea
+        </a>
         <nav aria-label="Pantallas">
           <ul className="navegacion">
-            {PANTALLAS.map((p) => (
+            {PANTALLAS.filter((p) => p.ruta !== 'nueva').map((p) => (
               <li key={p.ruta}>
                 <a
                   href={`#/${p.ruta}`}
@@ -90,14 +97,10 @@ export default function App() {
             ))}
           </ul>
         </nav>
+        <p className="barra-pie">Aprende cuánto tardan de verdad tus tareas y rehace la agenda cuando algo se demora.</p>
       </header>
 
       <main className="contenido">
-        {import.meta.env.VITE_PERFIL_DEMO && (
-          <div className="caja caja-info" role="note">
-            <p>Datos de demostración · {import.meta.env.VITE_PERFIL_DEMO} (perfil ficticio)</p>
-          </div>
-        )}
         <Pantalla
           ir={ir}
           avisar={setAviso}
