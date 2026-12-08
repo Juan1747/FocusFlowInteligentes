@@ -155,7 +155,7 @@ def generar_explicacion(
         frases.append(f"Ya no está en riesgo {_unir(salen_de_riesgo)}.")
 
     if not movidas and not fuera and not nuevas_en_riesgo and not salen_de_riesgo:
-        frases.append("El resto de la agenda no cambió.")
+        frases.append("Por esta tarea no hizo falta mover nada más.")
 
     if _campo(agenda_nueva, "factible", True) is False:
         frases.append("No fue posible ubicar todas las tareas en los bloques libres.")
