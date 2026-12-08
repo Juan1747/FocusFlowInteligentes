@@ -7,6 +7,9 @@ import { aIsoLocal, desdeIso } from './formato.js'
 
 const BASE = '/api'
 
+const SIN_BACKEND =
+  'No hay conexión con el backend. ¿Está corriendo "uvicorn main:app" en el puerto 8000?'
+
 export class ErrorApi extends Error {
   constructor(mensaje, estado) {
     super(mensaje)
@@ -23,12 +26,13 @@ async function llamar(metodo, ruta, cuerpo) {
       body: cuerpo ? JSON.stringify(cuerpo) : undefined,
     })
   } catch {
-    throw new ErrorApi(
-      'No hay conexión con el backend. ¿Está corriendo "uvicorn main:app" en el puerto 8000?',
-      0,
-    )
+    throw new ErrorApi(SIN_BACKEND, 0)
   }
   if (!respuesta.ok) {
+    // El proxy de Vite responde 502/504 cuando el backend está apagado.
+    if (respuesta.status === 502 || respuesta.status === 504) {
+      throw new ErrorApi(SIN_BACKEND, respuesta.status)
+    }
     let detalle = `Error ${respuesta.status}`
     try {
       const datos = await respuesta.json()

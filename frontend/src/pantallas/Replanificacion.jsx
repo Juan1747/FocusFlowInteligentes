@@ -104,30 +104,37 @@ export default function Replanificacion({ ir, replanificacion }) {
         Terminaste «{tarea.nombre}» ({etiquetaTipo(tarea.tipo).toLowerCase()}) · {fmtFechaHora(desdeIso(momento))}
       </Encabezado>
 
-      <div className="resumen">
-        <div className="dato">
-          <span className="dato-valor">{fmtDuracion(estimadoMin)}</span>
-          <span className="dato-etiqueta">estimaste</span>
-        </div>
-        <div className={`dato ${diferencia > 0 ? 'dato-alerta' : ''}`}>
-          <span className="dato-valor">{fmtDuracion(realMin)}</span>
-          <span className="dato-etiqueta">
-            tomó en realidad
-            {diferencia !== 0 && ` (${diferencia > 0 ? '+' : '−'}${fmtDuracion(diferencia)})`}
+      <div className="par">
+      <div className="comparacion">
+        <div className="comparacion-fila">
+          <span className="comparacion-etiqueta">Estimaste</span>
+          <span className="comparacion-barra">
+            <span style={{ width: `${(estimadoMin / Math.max(estimadoMin, realMin)) * 70}%` }} />
+            <span className="comparacion-valor">{fmtDuracion(estimadoMin)}</span>
           </span>
         </div>
-        <div className="dato">
-          <span className="dato-valor">{cambiaron.length}</span>
-          <span className="dato-etiqueta">
-            {cambiaron.length === 1 ? 'tarea cambió' : 'tareas cambiaron'} en tu agenda
+        <div className={`comparacion-fila real ${diferencia <= 0 ? 'mejor' : ''}`}>
+          <span className="comparacion-etiqueta">Tomó en realidad</span>
+          <span className="comparacion-barra">
+            <span style={{ width: `${(realMin / Math.max(estimadoMin, realMin)) * 70}%` }} />
+            <span className="comparacion-valor">{fmtDuracion(realMin)}</span>
           </span>
         </div>
+        <p className="comparacion-nota">
+          {diferencia === 0
+            ? 'Justo lo que estimaste. '
+            : `${fmtDuracion(diferencia)} ${diferencia > 0 ? 'más' : 'menos'} de lo previsto. `}
+          {cambiaron.length === 0
+            ? 'Ninguna otra tarea cambió de lugar.'
+            : `${cambiaron.length} ${cambiaron.length === 1 ? 'tarea cambió' : 'tareas cambiaron'} en tu agenda.`}
+        </p>
       </div>
 
       <blockquote className="explicacion">
         <p className="explicacion-etiqueta">Qué hizo FocusFlow</p>
         <p>{despues.explicacion || 'El agente no devolvió explicación.'}</p>
       </blockquote>
+      </div>
 
       {!despues.factible && (
         <div className="caja caja-alerta">

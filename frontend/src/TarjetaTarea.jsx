@@ -36,13 +36,17 @@ export default function TarjetaTarea({
           {mostrarDia && item && <span>{fmtFechaHora(item.inicioFecha)} · </span>}
           {duracion ? <span>{fmtDuracion(duracion)} previstos</span> : null}
           {estimacion && estimacion.duracion_esperada_min !== tarea.estimacion_usuario_min && (
-            <span className="tachado-suave" title="Tu estimación original">
+            <span title="Tu estimación original">
               {' '}
-              (tú dijiste {fmtDuracion(tarea.estimacion_usuario_min)})
+              · tú dijiste {fmtDuracion(tarea.estimacion_usuario_min)}
             </span>
           )}
           <span> · vence {fmtFechaHora(tarea.limite)}</span>
         </p>
+        {estimacion && tarea.estimacion_usuario_min > 0 &&
+          estimacion.duracion_esperada_min !== tarea.estimacion_usuario_min && (
+            <BarraDuracion tuya={tarea.estimacion_usuario_min} reservada={estimacion.duracion_esperada_min} />
+          )}
         <div className="insignias">
           <Tipo tipo={tarea.tipo} />
           <Prioridad prioridad={tarea.prioridad} />
@@ -55,5 +59,20 @@ export default function TarjetaTarea({
         {children}
       </div>
     </article>
+  )
+}
+
+/** Dos barras a la misma escala: lo que estimaste contra lo que se reservó. */
+function BarraDuracion({ tuya, reservada }) {
+  const max = Math.max(tuya, reservada)
+  return (
+    <div
+      className="duracion"
+      role="img"
+      aria-label={`Estimaste ${fmtDuracion(tuya)}; FocusFlow reserva ${fmtDuracion(reservada)}`}
+    >
+      <span className="duracion-barra" style={{ width: `${(tuya / max) * 100}%` }} />
+      <span className="duracion-barra reservada" style={{ width: `${(reservada / max) * 100}%` }} />
+    </div>
   )
 }

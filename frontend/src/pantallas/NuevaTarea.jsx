@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { crearTarea, estimar, interpretar } from '../api.js'
 import { CajaError, Confianza, Encabezado } from '../componentes.jsx'
-import { PRIORIDADES, TIPOS, aIsoLocal, desdeIso, fmtDuracion, sumarDias } from '../formato.js'
+import { PRIORIDADES, TIPOS, aIsoLocal, desdeIso, etiquetaTipo, fmtDuracion, sumarDias } from '../formato.js'
 
 const DURACIONES_RAPIDAS = [30, 60, 90, 120, 180]
 
@@ -105,11 +105,13 @@ export default function NuevaTarea({ ir, avisar }) {
   const diferencia = prediccion ? prediccion.duracion_esperada_min - Math.round(estimacion) : 0
 
   return (
-    <section className="estrecha">
+    <section>
       <Encabezado titulo="Nueva tarea">
         FocusFlow la ubica en tu tiempo libre usando lo que ha aprendido de tareas parecidas.
       </Encabezado>
 
+      <div className="con-lateral">
+      <div>
       <form className="frase" onSubmit={interpretarFrase}>
         <label className="campo">
           <span>Escríbela como se la dirías a alguien</span>
@@ -233,24 +235,6 @@ export default function NuevaTarea({ ir, avisar }) {
           </div>
         </fieldset>
 
-        {prediccion && (
-          <div className="caja caja-prediccion" aria-live="polite">
-            <p>
-              {prediccion.n_observaciones === 0 ? (
-                <>Aún no hay historial de este tipo: FocusFlow usará tu estimación y la irá corrigiendo.</>
-              ) : (
-                <>
-                  Según tus {prediccion.n_observaciones} tarea{prediccion.n_observaciones === 1 ? '' : 's'} de
-                  este tipo, FocusFlow reservará <strong>{fmtDuracion(prediccion.duracion_esperada_min)}</strong>
-                  {diferencia > 0 && <> ({fmtDuracion(diferencia)} más de lo que estimas)</>}
-                  {diferencia < 0 && <> ({fmtDuracion(-diferencia)} menos de lo que estimas)</>}.
-                </>
-              )}
-            </p>
-            <Confianza estimacion={prediccion} />
-          </div>
-        )}
-
         <CajaError error={error} />
 
         <div className="acciones">
@@ -262,6 +246,48 @@ export default function NuevaTarea({ ir, avisar }) {
           </button>
         </div>
       </form>
+      </div>
+
+      <aside className="lateral" aria-label="Cómo la va a planear FocusFlow">
+        <div className="lateral-seccion">
+          <h3>Cómo la va a planear FocusFlow</h3>
+          {prediccion ? (
+            <>
+              <p>
+                {prediccion.n_observaciones === 0 ? (
+                  <>Aún no hay historial de {etiquetaTipo(tipo).toLowerCase()}: se usará tu estimación y se irá corrigiendo.</>
+                ) : (
+                  <>
+                    Según tus {prediccion.n_observaciones} tarea{prediccion.n_observaciones === 1 ? '' : 's'} de{' '}
+                    {etiquetaTipo(tipo).toLowerCase()}, reservará <strong>{fmtDuracion(prediccion.duracion_esperada_min)}</strong>
+                    {diferencia > 0 && <> ({fmtDuracion(diferencia)} más de lo que estimas)</>}
+                    {diferencia < 0 && <> ({fmtDuracion(-diferencia)} menos de lo que estimas)</>}.
+                  </>
+                )}
+              </p>
+              {estimacion > 0 && prediccion.duracion_esperada_min !== Math.round(estimacion) && (
+                <div className="comparacion-mini">
+                  <span>Tú</span>
+                  <span className="duracion-barra" style={{ width: `${(estimacion / Math.max(estimacion, prediccion.duracion_esperada_min)) * 100}%` }} />
+                  <span>FocusFlow</span>
+                  <span className="duracion-barra reservada" style={{ width: `${(prediccion.duracion_esperada_min / Math.max(estimacion, prediccion.duracion_esperada_min)) * 100}%` }} />
+                </div>
+              )}
+              <Confianza estimacion={prediccion} />
+            </>
+          ) : (
+            <p className="ayuda">Indica cuánto crees que te toma y aquí verás cuánto tiempo le reservará.</p>
+          )}
+        </div>
+        <div className="lateral-seccion">
+          <h3>Después de registrarla</h3>
+          <p className="ayuda">
+            La ubica entera en uno de tus bloques libres antes de su fecha límite, dando prioridad a lo más urgente e
+            importante. Si no cabe, te avisa para que declares más tiempo libre.
+          </p>
+        </div>
+      </aside>
+      </div>
     </section>
   )
 }
