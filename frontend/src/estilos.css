@@ -129,6 +129,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding: 0.6rem 1.25rem 0.6rem calc(1.25rem - 4px);
   border-left: 4px solid transparent;
   color: #b9bfcf; text-decoration: none; font-weight: 500;
+  transition: color 0.18s ease-out, background 0.18s ease-out, border-color 0.18s ease-out;
 }
 .navegacion a:hover { color: #fff; background: rgb(255 255 255 / 6%); }
 .navegacion a.activa {
@@ -145,6 +146,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
   width: 100%; max-width: 92rem;
   padding: 2.5rem 3rem 5rem;
 }
+
+/* Transición sutil al cambiar de pantalla: fade + leve desplazamiento hacia
+   arriba. React remonta el contenedor con key={ruta}, así que la animación
+   dispara en cada cambio de menú. Mismo tono que .aviso (aparecer). */
+.transicion-pantalla { animation: entrar-pantalla 0.22s ease-out; }
+@keyframes entrar-pantalla { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .transicion-pantalla { animation: none; } }
 .estrecha { max-width: 44rem; }
 
 .encabezado {

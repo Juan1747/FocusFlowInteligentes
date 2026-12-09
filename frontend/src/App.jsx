@@ -101,12 +101,14 @@ export default function App() {
       </header>
 
       <main className="contenido">
-        <Pantalla
-          ir={ir}
-          avisar={setAviso}
-          replanificacion={replanificacion}
-          setReplanificacion={setReplanificacion}
-        />
+        <div key={ruta} className="transicion-pantalla">
+          <Pantalla
+            ir={ir}
+            avisar={setAviso}
+            replanificacion={replanificacion}
+            setReplanificacion={setReplanificacion}
+          />
+        </div>
       </main>
 
       {aviso && (

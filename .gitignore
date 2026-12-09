@@ -1,6 +1,11 @@
 # Entornos virtuales
 venv/
+.venv/
 env/
+
+# Dependencias del frontend
+node_modules/
+frontend/dist/
 
 # Base de datos (CRÍTICO para no dañar la US-D2)
 *.db
